@@ -1,0 +1,141 @@
+@baseUrl = http://localhost:3000/api
+@token = {{login.response.body.token}}
+@voluntarioId = {{criarVoluntario.response.body.id}}
+@campanhaId = {{criarCampanha.response.body.id}}
+
+### Saúde da API (pública)
+GET {{baseUrl}}/health
+
+### Sem token: deve responder 401
+GET {{baseUrl}}/campanhas
+
+### Login com senha errada: deve responder 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "coordenador@vidaverde.org",
+  "senha": "senha-incorreta"
+}
+
+### Login correto
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "coordenador@vidaverde.org",
+  "senha": "vidaverde123"
+}
+
+### Lista de voluntários
+GET {{baseUrl}}/voluntarios?nome=Exemplo&ativo=true&page=1&limit=10
+Authorization: Bearer {{token}}
+
+### Cadastra voluntário de teste
+# @name criarVoluntario
+POST {{baseUrl}}/voluntarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Voluntário de Teste API",
+  "cpf": "987.654.321-00",
+  "email": "teste.api@example.org",
+  "telefone": "(27) 99999-0000",
+  "endereco": "Vitória, ES"
+}
+
+### Busca o voluntário cadastrado
+GET {{baseUrl}}/voluntarios/{{voluntarioId}}
+Authorization: Bearer {{token}}
+
+### Atualiza o voluntário cadastrado
+PUT {{baseUrl}}/voluntarios/{{voluntarioId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Voluntário de Teste API Atualizado",
+  "cpf": "987.654.321-00",
+  "email": "teste.api@example.org",
+  "telefone": "(27) 99999-0000",
+  "endereco": "Vila Velha, ES"
+}
+
+### Histórico do voluntário
+GET {{baseUrl}}/voluntarios/{{voluntarioId}}/historico
+Authorization: Bearer {{token}}
+
+### Lista campanhas planejadas
+GET {{baseUrl}}/campanhas?status=planejada
+Authorization: Bearer {{token}}
+
+### Cria campanha de teste
+# @name criarCampanha
+POST {{baseUrl}}/campanhas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Plantio de Teste API",
+  "local": "Parque de Vitória, ES",
+  "data_inicio": "2027-01-15",
+  "data_fim": "2027-01-16",
+  "objetivo": "Demonstrar o cadastro de campanhas ambientais.",
+  "quantidade_mudas_prevista": 50
+}
+
+### Detalhes da campanha
+GET {{baseUrl}}/campanhas/{{campanhaId}}
+Authorization: Bearer {{token}}
+
+### Associa voluntário à campanha
+POST {{baseUrl}}/campanhas/{{campanhaId}}/voluntarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "voluntario_id": {{voluntarioId}},
+  "funcao": "Apoio no plantio",
+  "horas_trabalhadas": 3.5,
+  "presenca": true
+}
+
+### Lista doações da campanha
+GET {{baseUrl}}/doacoes?campanha_id={{campanhaId}}
+Authorization: Bearer {{token}}
+
+### Registra doação financeira
+POST {{baseUrl}}/doacoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "campanha_id": {{campanhaId}},
+  "nome_doador": "Doador de Teste API",
+  "valor": 100.50,
+  "data_doacao": "2026-12-12",
+  "observacao": "Doação para demonstração."
+}
+
+### Lista distribuições da campanha
+GET {{baseUrl}}/distribuicoes?campanha_id={{campanhaId}}
+Authorization: Bearer {{token}}
+
+### Registra distribuição de mudas
+POST {{baseUrl}}/distribuicoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "campanha_id": {{campanhaId}},
+  "quantidade_mudas": 25,
+  "especie": "Ipê-amarelo",
+  "local_distribuicao": "Parque de Vitória, ES",
+  "data_registro": "2026-12-12"
+}
+
+### Relatório de dezembro de 2026
+GET {{baseUrl}}/relatorios?mes=12&ano=2026
+Authorization: Bearer {{token}}
