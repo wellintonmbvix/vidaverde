@@ -1,0 +1,1202 @@
+openapi: "3.0.3"
+info:
+  title: ONG Vida Verde API
+  description: API de gestão de voluntários, campanhas ambientais, doações e distribuição de mudas
+  version: "1.0.0"
+  contact:
+    name: Projeto Integrador Extensionista I
+    email: pie@exemplo.com
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000/api
+    description: Servidor de desenvolvimento
+  - url: https://api.vidaverde.app/api
+    description: Servidor de produção
+
+paths:
+  /health:
+    get:
+      summary: Verifica a API e a conexão com o banco
+      security: []
+      responses:
+        "200":
+          description: API e banco disponíveis
+        "500":
+          description: Banco de dados indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      summary: Autentica usuário e retorna JWT
+      description: Endpoint público que retorna token JWT para autenticação nas requisições subsequentes
+      tags:
+        - Autenticação
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Autenticação bem-sucedida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Email ou senha inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /voluntarios:
+    get:
+      summary: Lista voluntários cadastrados
+      description: Retorna lista paginada de voluntários com filtros opcionais por nome e status
+      tags:
+        - Voluntários
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: nome
+          in: query
+          description: Busca parcial por nome
+          schema:
+            type: string
+        - name: ativo
+          in: query
+          description: Filtrar por status ativo/inativo
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          description: Número da página (padrão 1)
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          description: Itens por página (padrão 10)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Lista de voluntários retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Voluntario"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pages:
+                    type: integer
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      summary: Cadastra novo voluntário
+      description: Cria um novo registro de voluntário com validação de CPF e email únicos
+      tags:
+        - Voluntários
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoluntarioInput"
+      responses:
+        "201":
+          description: Voluntário criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voluntario"
+        "400":
+          description: Dados inválidos ou campos obrigatórios ausentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: CPF ou email já existe no sistema
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /voluntarios/{id}:
+    get:
+      summary: Obtém voluntário por ID
+      description: Retorna os dados detalhados de um voluntário específico
+      tags:
+        - Voluntários
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID do voluntário
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Voluntário encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voluntario"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Voluntário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      summary: Atualiza voluntário
+      description: Atualiza dados de um voluntário existente
+      tags:
+        - Voluntários
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID do voluntário
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoluntarioInput"
+      responses:
+        "200":
+          description: Voluntário atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voluntario"
+        "400":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Voluntário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: CPF ou email já existem em outro registro
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /voluntarios/{id}/historico:
+    get:
+      summary: Obtém histórico de participação do voluntário
+      description: Retorna todas as campanhas em que o voluntário participou com datas e funcões exercidas
+      tags:
+        - Voluntários
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID do voluntário
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Histórico de participação retornado com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  voluntario_id:
+                    type: integer
+                  participacoes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Participacao"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Voluntário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /campanhas:
+    get:
+      summary: Lista campanhas ambientais
+      description: Retorna lista paginada de campanhas com filtros por status e período
+      tags:
+        - Campanhas
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filtrar por status da campanha
+          schema:
+            type: string
+            enum: ["planejada", "em_andamento", "concluida"]
+        - name: data_inicio
+          in: query
+          description: Data inicial para filtro (formato YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: data_fim
+          in: query
+          description: Data final para filtro (formato YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Lista de campanhas retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Campanha"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      summary: Cria nova campanha ambiental
+      description: Registra uma nova campanha de reflorestamento ou educação ambiental
+      tags:
+        - Campanhas
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampanhaInput"
+      responses:
+        "201":
+          description: Campanha criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campanha"
+        "400":
+          description: Dados inválidos ou campos obrigatórios ausentes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /campanhas/{id}:
+    get:
+      summary: Obtém detalhes da campanha
+      description: Retorna informações completas de uma campanha específica
+      tags:
+        - Campanhas
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID da campanha
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Campanha encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campanha"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campanha não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /campanhas/{id}/voluntarios:
+    post:
+      summary: Associa voluntário a campanha
+      description: Vincula um voluntário a uma campanha, registrando função e horas trabalhadas
+      tags:
+        - Campanhas
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID da campanha
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParticipacaoInput"
+      responses:
+        "201":
+          description: Voluntário associado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Participacao"
+        "400":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campanha ou voluntário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Voluntário já associado a esta campanha
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /doacoes:
+    post:
+      summary: Registra nova doação financeira
+      description: Cria um registro de doação para uma campanha específica
+      tags:
+        - Doações
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoacaoInput"
+      responses:
+        "201":
+          description: Doação registrada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doacao"
+        "400":
+          description: Dados inválidos (valor <= 0, campos obrigatórios ausentes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campanha não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      summary: Lista doações
+      description: Retorna lista paginada de doações com filtros por período e campanha
+      tags:
+        - Doações
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: campanha_id
+          in: query
+          description: Filtrar por ID da campanha
+          schema:
+            type: integer
+        - name: data_inicio
+          in: query
+          description: Data inicial (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: data_fim
+          in: query
+          description: Data final (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Lista de doações retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Doacao"
+                  total:
+                    type: integer
+                  total_arrecadado:
+                    type: number
+                    format: decimal
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /distribuicoes:
+    post:
+      summary: Registra distribuição de mudas
+      description: Cria um registro de mudas distribuídas em uma campanha
+      tags:
+        - Mudas
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DistribuicaoInput"
+      responses:
+        "201":
+          description: Distribuição registrada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Distribuicao"
+        "400":
+          description: Dados inválidos (quantidade <= 0, campos obrigatórios ausentes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Campanha não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      summary: Lista distribuições de mudas
+      description: Retorna lista paginada de distribuições com filtros
+      tags:
+        - Mudas
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: campanha_id
+          in: query
+          description: Filtrar por ID da campanha
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lista de distribuições retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Distribuicao"
+                  total:
+                    type: integer
+                  total_mudas:
+                    type: integer
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /relatorios:
+    get:
+      summary: Gera relatório consolidado
+      description: Retorna relatório de campanhas, voluntários, doações e mudas por período
+      tags:
+        - Relatórios
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: mes
+          in: query
+          description: Mês do relatório (1-12)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: ano
+          in: query
+          description: Ano do relatório (ex. 2026)
+          schema:
+            type: integer
+            minimum: 2000
+      responses:
+        "200":
+          description: Relatório gerado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Relatorio"
+        "400":
+          description: Parâmetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - senha
+      properties:
+        email:
+          type: string
+          format: email
+          example: coordenador@vidaverde.org
+        senha:
+          type: string
+          format: password
+          minLength: 6
+          example: minhasenha123
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT token para autenticação
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+
+    Voluntario:
+      type: object
+      required:
+        - id
+        - nome
+        - cpf
+        - email
+        - telefone
+        - data_cadastro
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          description: ID único do voluntário
+          example: 1
+        nome:
+          type: string
+          maxLength: 150
+          example: João Silva Santos
+        cpf:
+          type: string
+          pattern: '^\d{3}\.\d{3}\.\d{3}-\d{2}$'
+          example: "123.456.789-00"
+        email:
+          type: string
+          format: email
+          example: joao@example.com
+        telefone:
+          type: string
+          example: "(27) 99999-8888"
+        endereco:
+          type: string
+          nullable: true
+          example: Rua das Flores, 123, Vitória
+        data_cadastro:
+          type: string
+          format: date
+          readOnly: true
+          example: "2026-06-15"
+        ativo:
+          type: boolean
+          default: true
+          example: true
+
+    VoluntarioInput:
+      type: object
+      required:
+        - nome
+        - cpf
+        - email
+        - telefone
+      properties:
+        nome:
+          type: string
+          maxLength: 150
+        cpf:
+          type: string
+        email:
+          type: string
+          format: email
+        telefone:
+          type: string
+        endereco:
+          type: string
+          nullable: true
+
+    Campanha:
+      type: object
+      required:
+        - id
+        - nome
+        - local
+        - data_inicio
+        - objetivo
+        - status
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 150
+          example: Refloresta Rio Claro
+        local:
+          type: string
+          maxLength: 150
+          example: Parque Rio Claro, Vitória
+        data_inicio:
+          type: string
+          format: date
+          example: "2026-07-15"
+        data_fim:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-07-20"
+        objetivo:
+          type: string
+          example: Reflorestamento de área degradada
+        quantidade_mudas_prevista:
+          type: integer
+          example: 500
+        status:
+          type: string
+          enum: ["planejada", "em_andamento", "concluida"]
+          example: em_andamento
+        data_cadastro:
+          type: string
+          format: date
+          readOnly: true
+
+    CampanhaInput:
+      type: object
+      required:
+        - nome
+        - local
+        - data_inicio
+        - objetivo
+        - quantidade_mudas_prevista
+      properties:
+        nome:
+          type: string
+          maxLength: 150
+        local:
+          type: string
+          maxLength: 150
+        data_inicio:
+          type: string
+          format: date
+        data_fim:
+          type: string
+          format: date
+          nullable: true
+        objetivo:
+          type: string
+        quantidade_mudas_prevista:
+          type: integer
+          minimum: 1
+
+    Doacao:
+      type: object
+      required:
+        - id
+        - campanha_id
+        - nome_doador
+        - valor
+        - data_doacao
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        campanha_id:
+          type: integer
+        nome_doador:
+          type: string
+          maxLength: 150
+          example: Empresa XYZ Ltda
+        valor:
+          type: number
+          format: decimal
+          example: 1500.50
+        data_doacao:
+          type: string
+          format: date
+          example: "2026-06-20"
+        observacao:
+          type: string
+          nullable: true
+          example: Doação para kit de ferramentas
+
+    DoacaoInput:
+      type: object
+      required:
+        - campanha_id
+        - nome_doador
+        - valor
+        - data_doacao
+      properties:
+        campanha_id:
+          type: integer
+          minimum: 1
+        nome_doador:
+          type: string
+          maxLength: 150
+        valor:
+          type: number
+          format: decimal
+          minimum: 0.01
+          exclusiveMinimum: true
+        data_doacao:
+          type: string
+          format: date
+        observacao:
+          type: string
+          nullable: true
+
+    Distribuicao:
+      type: object
+      required:
+        - id
+        - campanha_id
+        - quantidade_mudas
+        - especie
+        - data_registro
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        campanha_id:
+          type: integer
+        quantidade_mudas:
+          type: integer
+          example: 250
+        especie:
+          type: string
+          maxLength: 100
+          example: Ipê Amarelo
+        local_distribuicao:
+          type: string
+          nullable: true
+        data_registro:
+          type: string
+          format: date
+          example: "2026-07-15"
+
+    DistribuicaoInput:
+      type: object
+      required:
+        - campanha_id
+        - quantidade_mudas
+        - especie
+        - data_registro
+      properties:
+        campanha_id:
+          type: integer
+          minimum: 1
+        quantidade_mudas:
+          type: integer
+          minimum: 1
+        especie:
+          type: string
+          maxLength: 100
+        local_distribuicao:
+          type: string
+          nullable: true
+        data_registro:
+          type: string
+          format: date
+
+    Participacao:
+      type: object
+      required:
+        - id
+        - voluntario_id
+        - campanha_id
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        voluntario_id:
+          type: integer
+        campanha_id:
+          type: integer
+        campanha_nome:
+          type: string
+          readOnly: true
+        funcao:
+          type: string
+          nullable: true
+          example: Supervisor de plantio
+        horas_trabalhadas:
+          type: number
+          format: decimal
+          nullable: true
+          example: 8.5
+        presenca:
+          type: boolean
+          default: true
+
+    ParticipacaoInput:
+      type: object
+      required:
+        - voluntario_id
+      properties:
+        voluntario_id:
+          type: integer
+          minimum: 1
+        funcao:
+          type: string
+          nullable: true
+        horas_trabalhadas:
+          type: number
+          format: decimal
+          nullable: true
+          minimum: 0
+        presenca:
+          type: boolean
+          default: true
+
+    Usuario:
+      type: object
+      required:
+        - id
+        - nome
+        - email
+        - perfil
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nome:
+          type: string
+          maxLength: 150
+          example: Maria Coordenadora
+        email:
+          type: string
+          format: email
+          readOnly: true
+        perfil:
+          type: string
+          enum:
+            - administrador
+            - coordenador
+            - voluntario
+          example: coordenador
+        ativo:
+          type: boolean
+          default: true
+          readOnly: true
+
+    Relatorio:
+      type: object
+      properties:
+        periodo:
+          type: object
+          properties:
+            mes:
+              type: integer
+            ano:
+              type: integer
+        campanhas_realizadas:
+          type: integer
+          example: 5
+        total_voluntarios_participantes:
+          type: integer
+          example: 35
+        total_mudas_distribuidas:
+          type: integer
+          example: 2000
+        total_doacoes:
+          type: number
+          format: decimal
+          example: 15450.75
+        campanhas:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              nome:
+                type: string
+              data:
+                type: string
+                format: date
+              participantes:
+                type: integer
+              mudas:
+                type: integer
+              doacoes:
+                type: number
+                format: decimal
+
+    ErrorResponse:
+      type: object
+      required:
+        - codigo
+        - mensagem
+      properties:
+        codigo:
+          type: string
+          example: ERRO_VALIDACAO
+        mensagem:
+          type: string
+          example: O campo 'email' é obrigatório
+        detalhes:
+          type: object
+          nullable: true
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT obtido através do endpoint /auth/login
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Autenticação
+    description: Endpoints de autenticação e geração de token JWT
+  - name: Voluntários
+    description: Gerenciamento de voluntários e seus históricos
+  - name: Campanhas
+    description: Gerenciamento de campanhas ambientais
+  - name: Doações
+    description: Registro e consulta de doações financeiras
+  - name: Mudas
+    description: Registro e consulta de distribuição de mudas
+  - name: Relatórios
+    description: Geração de relatórios consolidados
